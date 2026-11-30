@@ -4,7 +4,7 @@ When you `dotnet add package Umbraco.Community.AiVisibility` and build, you may 
 
 ## Extraction dependencies
 
-The Markdown pipeline depends on these packages directly (as of v1.3.0). They flow to your site as package dependencies, so an adopter `IMarkdownContentExtractor` or `IContentRegionSelector` that uses them compiles against these versions or newer:
+The Markdown pipeline depends on these packages directly (as of v1.4.0). They flow to your site as package dependencies, so an adopter `IMarkdownContentExtractor` or `IContentRegionSelector` that uses them compiles against these versions or newer:
 
 | Package | Version | Used for |
 |---|---|---|
@@ -14,23 +14,25 @@ The Markdown pipeline depends on these packages directly (as of v1.3.0). They fl
 
 ## Vulnerability warnings (NU1902 / NU1903)
 
-As of v1.3.0, building the package against its Umbraco 17.3.2 floor reports the advisories below. All come from packages that Umbraco itself pulls in transitively — we can't bump them directly without Umbraco's own dependency tree being updated upstream first.
+As of v1.4.0 the package declares the Umbraco dependency range `[17.3.2, 18.0.0)` and is compiled against Umbraco 17.3.2, so it installs on any 17.x site from 17.3.2. The `< 18.0.0` cap is there because Umbraco 18 removed APIs the package uses (see [Obsolete API warnings](#obsolete-api-warnings-cs0618)); Umbraco 18 support is planned for 1.5.0. Packages 1.3.0 and earlier declare no upper bound but support Umbraco 17 only.
 
-| Severity | Code | Package + version | Why it's transitive | Status |
+Restoring against the 17.3.2 floor reports the advisories below. All come from packages that Umbraco itself pulls in transitively, not from the package's own direct dependencies (ReverseMarkdown, AngleSharp, SmartReader). **They are suppressed in the package's own build only**, one `NuGetAuditSuppress` entry per advisory in [`AiVisibility.AuditSuppressions.props`](../AiVisibility.AuditSuppressions.props); nothing is suppressed in your site. Your site resolves Umbraco's dependency tree at the Umbraco version you install, and Umbraco 17.8.2 or later carries patched versions, so on a current 17.x site your restore does not report them.
+
+| Severity | Code | Package + version (at Umbraco 17.3.2) | Advisories | Status |
 |---|---|---|---|---|
-| Moderate | NU1902 | `MailKit` 4.15.1 — [GHSA-9j88-vvj5-vhgr](https://github.com/advisories/GHSA-9j88-vvj5-vhgr) | Pulled in by Umbraco's email infrastructure (`Umbraco.Cms.Infrastructure`). | Awaiting upstream Umbraco patch. Re-checked at every v17 package release. |
-| High | NU1903 | `System.Security.Cryptography.Xml` 8.0.0 — [GHSA-37gx-xxp4-5rgx](https://github.com/advisories/GHSA-37gx-xxp4-5rgx), [GHSA-w3x6-4m5h-cxqf](https://github.com/advisories/GHSA-w3x6-4m5h-cxqf) and further advisories against the same version | Pulled in by Umbraco's security / health-check infrastructure. | Same — awaiting upstream Umbraco patch. |
-| High + moderate | NU1903 / NU1902 | `System.Security.Cryptography.Pkcs` 10.0.0 — [GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx), [GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7) | Pulled in by Umbraco's dependency tree. | Same — awaiting upstream Umbraco patch. |
-| High + moderate | NU1903 / NU1902 | `MessagePack` 3.1.4 — several advisories, e.g. [GHSA-382j-8mxh-c7x2](https://github.com/advisories/GHSA-382j-8mxh-c7x2) | Pulled in by Umbraco's dependency tree. | Same — awaiting upstream Umbraco patch. |
-| High | NU1903 | `Microsoft.OpenApi` 2.4.1 — [GHSA-v5pm-xwqc-g5wc](https://github.com/advisories/GHSA-v5pm-xwqc-g5wc) | Pulled in by Umbraco's dependency tree. | Same — awaiting upstream Umbraco patch. |
+| Moderate | NU1902 | `MailKit` 4.15.1 | [GHSA-9j88-vvj5-vhgr](https://github.com/advisories/GHSA-9j88-vvj5-vhgr) | Pulled in by Umbraco's email infrastructure. Fixed in Umbraco 17.8.2's graph. |
+| High + moderate | NU1903 / NU1902 | `MessagePack` 3.1.4 | 13 advisories, e.g. [GHSA-382j-8mxh-c7x2](https://github.com/advisories/GHSA-382j-8mxh-c7x2), [GHSA-2f33-pr97-265q](https://github.com/advisories/GHSA-2f33-pr97-265q) | Pulled in by Umbraco's dependency tree. Fixed in Umbraco 17.8.2's graph. |
+| High + moderate | NU1903 / NU1902 | `System.Security.Cryptography.Pkcs` 10.0.0 | [GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx), [GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7) | Pulled in by Umbraco's dependency tree. Fixed in Umbraco 17.8.2's graph. |
+| High | NU1903 | `System.Security.Cryptography.Xml` 8.0.0 | 12 advisories, e.g. [GHSA-37gx-xxp4-5rgx](https://github.com/advisories/GHSA-37gx-xxp4-5rgx), [GHSA-w3x6-4m5h-cxqf](https://github.com/advisories/GHSA-w3x6-4m5h-cxqf) | Pulled in by Umbraco's security infrastructure. Fixed in Umbraco 17.8.2's graph. |
+| High | NU1903 | `Microsoft.OpenApi` 2.4.1 | [GHSA-v5pm-xwqc-g5wc](https://github.com/advisories/GHSA-v5pm-xwqc-g5wc) | Pulled in by Umbraco's dependency tree. Fixed in Umbraco 17.8.2's graph. |
 
-None of these come from the package's own direct dependencies (ReverseMarkdown, AngleSharp, SmartReader). Your site resolves Umbraco's dependency tree at the Umbraco version you install, so a newer 17.x may already carry patched versions of some of them.
+The suppression file also lists `MimeKit` ([GHSA-g7hc-96xr-gvvx](https://github.com/advisories/GHSA-g7hc-96xr-gvvx)) and `Microsoft.Build.Tasks.Core` ([GHSA-h4j7-5rxr-p4wc](https://github.com/advisories/GHSA-h4j7-5rxr-p4wc)). These come from the shared Core project's Umbraco 13 build target, which is not part of the v17 package.
 
 ### What you can do
 
-- **Treat these as you would any other transitive vuln warning in the Umbraco stack.** They are functions of Umbraco's own deps, not the package's. Running the latest Umbraco 17.x patch picks up fixed transitive versions as Umbraco ships them.
-- **If your security policy requires zero NU1903 warnings before deploy**, you can suppress them via `<NoWarn>NU1902;NU1903</NoWarn>` in your csproj — but be deliberate about that decision; the warnings are surfacing real CVEs in the underlying libraries.
-- **Each release is checked for any NEW NU1902 / NU1903 beyond these.** Releases are cut manually (the package has no CI pipeline), so this is a manual pre-ship check; a newly-introduced advisory is caught during that review before publishing.
+- **Run a current Umbraco 17.x patch.** It is the host site's Umbraco version, not the package's floor, that decides which versions of these packages your site uses. Umbraco 17.8.2 or later clears all of the above.
+- **If your site is pinned below 17.8.2** and your security policy requires zero NU1903 warnings, upgrade Umbraco rather than suppressing the warnings; they are surfacing real advisories in the underlying libraries. If you must suppress, use `NuGetAuditSuppress` per advisory rather than a blanket `<NoWarn>NU1902;NU1903</NoWarn>`, so a new advisory still shows.
+- **Each release is checked for any NEW NU1902 / NU1903 beyond these.** Releases are cut manually (the package has no CI pipeline), so this is a manual pre-ship check: the suppression list is re-derived from a fresh restore and only the advisories listed above are suppressed.
 
 ## Obsolete API warnings (CS0618)
 

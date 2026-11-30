@@ -2,6 +2,48 @@
 
 All notable changes to **Umbraco.Community.AiVisibility** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (with a pre-1.0 caveat: v0.x minor versions may include breaking changes — call-outs below).
 
+## [v1.4.0] — 2026-11-30: In-memory loopback rendering; Umbraco 17 only
+
+Minor release of the **v17 package only** (`Umbraco.Community.AiVisibility`). Hijacked pages are now rendered to Markdown inside the app instead of over the network, which fixes `.md` and `/llms-full.txt` on Azure App Service multisite installs and sites behind Application Gateway. This changes how hijacked pages are fetched by default, so read the [upgrade note](#migration-from-v130) before upgrading. The public contracts — `/llms.txt`, `/llms-full.txt`, `*.md`, `Accept: text/markdown`, the `Link: rel="alternate"` header, `data-llms-*` attributes and `<link rel="alternate">` markup — are unchanged.
+
+Fixes #5.
+
+### Fixed
+
+- **Hijacked pages on Azure App Service render to Markdown** (#5). On App Service (Windows, in-process hosting) with custom domains, and on sites behind Application Gateway where the app has only its `*.azurewebsites.net` binding, the loopback render of a hijacked page failed with a TLS error: `.md` returned `500 Markdown extraction failed` and `/llms-full.txt` left the page out. `LoopbackBaseUrl` rescued one domain at most. The loopback render now runs in memory by default (see Added), so no socket, certificate or proxy is involved and every domain renders with no configuration. Thanks to Alfonso for the in-memory transport (#8).
+- **Public Access changes show in the manifests straight away.** Adding, changing or removing a Public Access rule now clears the `/llms.txt` and `/llms-full.txt` caches, with no publish needed. The next request to that server reflects the change; on load-balanced setups the other servers pick it up within seconds as they process Umbraco's cache instructions. Before, a protected page could stay listed (or a newly public page stay missing) for up to the manifest cache lifetime.
+- **Hreflang variants excluded for their culture are no longer advertised.** With `AiVisibility:Hreflang:Enabled: true`, a sibling-culture variant link is left out of `/llms.txt` when the page is excluded for that culture (for example by a culture-variant `ExclusionPropertyAliases` property), so the manifest no longer lists a `.md` link that returns 404.
+
+### Added
+
+- **`AiVisibility:RenderStrategy:LoopbackTransport`** — `InMemory` (default) or `Network`. `InMemory` runs the loopback request through the site's own ASP.NET Core pipeline inside the process: TLS certificates, firewalls, App Service access restrictions, reverse proxies, Application Gateways and WAFs play no part, and the `Host` header still comes from the page's published URL, so each domain of a multisite install renders its own content. It also works for sites hosted under a path base. `Network` is the v1.3.0 behaviour: a real HTTP request to the site's own binding. Read once, the first time a page is rendered through the loopback; restart the site after changing it. See [`docs/configuration.md`](docs/configuration.md#aivisibilityrenderstrategy--page-rendering-for-hijacked-content).
+- With `LoopbackTransport: Network`, a TLS, connection or DNS failure now logs a warning that names the `LoopbackTransport` setting, so the log points at the fix.
+
+### Changed
+
+- **`LoopbackBaseUrl` applies to `LoopbackTransport: Network` only.** The default in-memory transport ignores it. If you set it to work around #5, you can remove it.
+- **The loopback render no longer depends on your proxy setup** on the default transport: it routes by the page's published URL and copies the visitor's scheme and path base. `UseForwardedHeaders` is still recommended behind a proxy for the per-host manifest cache; see the reverse-proxy section of [`docs/getting-started.md`](docs/getting-started.md#reverse-proxy--load-balancer).
+- **Umbraco dependency range is now `[17.3.2, 18.0.0)`.** The package installs on any Umbraco 17.3.2 or later 17.x site and is compiled against 17.3.2. The new `< 18.0.0` cap stops a v18 site installing a build that cannot run there: Umbraco 18 removed APIs the package uses. Support for Umbraco 18 is planned for 1.5.0. Packages 1.3.0 and earlier declare no upper bound but support Umbraco 17 only; do not install them on Umbraco 18.
+- The transitive NuGet advisories that come through the Umbraco 17.3.2 dependency graph are suppressed in this package's own build only. Your site's transitive packages are decided by its own Umbraco version; Umbraco 17.8.2 or later clears them. See [`docs/dependency-status.md`](docs/dependency-status.md).
+
+### Documentation
+
+- [`docs/getting-started.md`](docs/getting-started.md) has a new "Upgrading to v1.4" section, a "Loopback transport" section, and an updated reverse-proxy section.
+- [`docs/configuration.md`](docs/configuration.md) documents `LoopbackTransport`; [`docs/architecture.md`](docs/architecture.md) and [`docs/multi-site.md`](docs/multi-site.md) describe the in-memory loopback.
+- [`docs/configuration.md`](docs/configuration.md) notes that a culture-variant exclusion property is read for the request culture.
+- [`docs/dependency-status.md`](docs/dependency-status.md) covers the new dependency range and the suppressed advisories.
+- Full headless support moves to a later release (it was planned for v1.4); see [`docs/headless.md`](docs/headless.md).
+
+### Migration from v1.3.0
+
+Drop-in upgrade for Umbraco 17.3.2+ sites — no configuration change required. Things to know:
+
+- **What changed:** hijacked pages (pages whose controller returns a custom view model, rendered with `RenderStrategy:Mode` `Auto` or `Loopback`) are now fetched inside the app by default instead of over HTTP. Pages that render through normal Razor are not affected.
+- **What to check:** after upgrading, request the `.md` URL of one or two hijacked or custom-controller pages, and check `/llms-full.txt` includes them. On a multisite install, check one page per domain. Clear `/llms-full.txt` from any CDN cache if it was cached while pages were failing.
+- **How to revert:** set `AiVisibility:RenderStrategy:LoopbackTransport` to `Network` and **restart the site** — this is exactly the v1.3.0 behaviour, including `LoopbackBaseUrl`. If you revert, please open an issue describing what the in-memory render got wrong.
+- **Code of your own that renders pages outside a request** (for example a background job) gets a plain `http` inner request with the in-memory transport; on a site that redirects to HTTPS, use `Network` for that case.
+- **Umbraco 18:** not supported by this release; NuGet refuses or warns on the install. Stay on Umbraco 17 until 1.5.0.
+
 ## [v1.3.0] — 2026-11-12: Community fixes; v13 package end of support
 
 Minor release of the **v17 package only** (`Umbraco.Community.AiVisibility`). Four bug fixes and one new configuration key, all reported by adopters on Umbraco 17.7.x, plus a related exclusion fix for the manifests. Adopters who change no configuration see no change beyond the fixes. The public contracts — `/llms.txt`, `/llms-full.txt`, `*.md`, `Accept: text/markdown`, the `Link: rel="alternate"` header, `data-llms-*` attributes and `<link rel="alternate">` markup — are unchanged.

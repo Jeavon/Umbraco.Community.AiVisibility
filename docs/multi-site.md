@@ -17,6 +17,10 @@ Domains:
 
 A request for `https://www.acme.com/about.md` resolves to the `www.acme.com` root + `en-US` culture; the per-page Markdown extractor uses that culture for `IPublishedUrlProvider.GetUrl(content, UrlMode.Absolute, culture)`, so the frontmatter `url:` key always reflects the request's culture even on multilingual installs.
 
+## Hijacked pages on multi-host installs
+
+Pages rendered through the loopback (hijacked or custom-controller pages; see [`getting-started.md`](getting-started.md#loopback-transport--in-memory-by-default)) render per domain with default settings. Since v1.4 the loopback request runs in memory and takes its `Host` header from the page's published URL, so each domain routes to its own root exactly as a visitor's request would, with no certificate, binding or `LoopbackBaseUrl` setup per domain. This includes Azure App Service with several custom domains. With `RenderStrategy:LoopbackTransport: Network` (the v1.3.0 behaviour) the render is a real HTTP request to the site's own binding, and `LoopbackBaseUrl` can only point at one of them.
+
 ## Per-host cache keys
 
 Cache entries are keyed by hostname so multi-domain bindings against the same content node never collide on a CDN/proxy fronting both hosts:
