@@ -14,6 +14,9 @@
     <RootNamespace>Umbraco.Community.AiVisibility</RootNamespace>
   </PropertyGroup>
 
+  <!-- Per-advisory NuGet audit suppressions for the Umbraco 17.3.2 floor. -->
+  <Import Project="..\AiVisibility.AuditSuppressions.props" />
+
   <!-- Core depends on the HTTP-agnostic Umbraco framework layer only:
        Umbraco.Cms.Core (models, services, routing, cache, notifications) +
        Umbraco.Cms.Infrastructure (NPoco persistence/scoping, migrations,

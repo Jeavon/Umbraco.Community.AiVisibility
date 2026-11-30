@@ -6,6 +6,9 @@
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
 
+  <!-- Per-advisory NuGet audit suppressions for the Umbraco 17.3.2 floor. -->
+  <Import Project="..\AiVisibility.AuditSuppressions.props" />
+
   <PropertyGroup>
     <PackageId>Umbraco.Community.AiVisibility</PackageId>
     <Product>Umbraco.Community.AiVisibility</Product>

@@ -26,14 +26,18 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <!-- v17 line raised 17.3.2 -> 17.8.2 (latest 17.x patch) to clear the
-         transitive NU1902/NU1903 advisories that came through the 17.3.2 graph
-         (System.Security.Cryptography.Xml/Pkcs, MailKit/MimeKit,
-         Microsoft.Build.Tasks.Core). Minimum stays Umbraco 17. -->
-    <PackageVersion Include="Umbraco.Cms.Core" Version="17.8.2" />
-    <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="17.8.2" />
-    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
-    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="17.8.2" />
+    <!-- v17 ship package + Core compile against the 17.3.2 floor and publish the
+         range [17.3.2, 18.0.0): restore picks the lowest version, so the packed
+         assemblies reference Umbraco 17.3.2.0 and install on any 17.x site. The
+         < 18.0.0 cap is deliberate: v18 removed APIs the package uses. The
+         17.3.2 graph raises transitive NU1902/NU1903 advisories in this repo's
+         build; they are suppressed per advisory in AiVisibility.AuditSuppressions.props
+         (the host site's own Umbraco version decides what adopters resolve).
+         Tests and the TestSite run against 17.8.2 (rows below). -->
+    <PackageVersion Include="Umbraco.Cms.Core" Version="[17.3.2, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="[17.3.2, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.3.2, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[17.3.2, 18.0.0)" />
     <!-- v17 TestSite host (net10) + v17 integration-test harness (net10) -->
     <PackageVersion Include="Umbraco.Cms" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.8.2" />
@@ -57,9 +61,10 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Umbraco APIs (v17 ship package only — Api.* does not exist for v13; only
-         net10 projects reference these, so an unconditional row is safe). -->
-    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="17.8.2" />
-    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="17.8.2" />
+         net10 projects reference these, so an unconditional row is safe).
+         Same published range as the net10 rows above. -->
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[17.3.2, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[17.3.2, 18.0.0)" />
     <!-- Globalization (TestSite) -->
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
     <!-- Test infrastructure (TFM-agnostic) -->
