@@ -7,12 +7,12 @@ This document covers everything shipping in v1 — the per-page Markdown route +
 ## Prerequisites
 
 - **.NET 10.0+** — single-target. There is no v9 backport.
-- **Umbraco CMS v17.3.2+** — floats forward via Central Package Management.
+- **Umbraco CMS 17.3.2 or later, v17 only** — the package declares `[17.3.2, 18.0.0)`, so it installs on any 17.x from 17.3.2 and NuGet refuses or warns on Umbraco 18. Umbraco 18 support is planned for 1.5.0. Versions 1.3.0 and earlier declare no upper bound but also support Umbraco 17 only.
 - **Database** — anything Umbraco supports (SQL Server, Azure SQL, MySQL, PostgreSQL). SQLite is supported in development; production-realistic distributed-job verification needs a real database (see [`architecture.md`](architecture.md) § Production deployment notes for the verification log-line pattern).
 - **Node.js ≥ 24.11.1** — only needed if you're rebuilding the bundled JS yourself. The Vite output ships pre-built inside the NuGet package, so adopters do NOT need Node to run the package.
-- **Traditional Umbraco install with Razor templates** — required for the Markdown rendering surfaces (`.md` route, `/llms-full.txt`). Sites running Umbraco fully-headless (Delivery API + external frontend on Vercel / Netlify / etc.) get the `/llms.txt` index, robots audit, and Settings dashboard but the Markdown rendering surfaces don't work — full headless support is planned for v1.4. See [`headless.md`](headless.md) for the supported-surfaces matrix + workarounds.
+- **Traditional Umbraco install with Razor templates** — required for the Markdown rendering surfaces (`.md` route, `/llms-full.txt`). Sites running Umbraco fully-headless (Delivery API + external frontend on Vercel / Netlify / etc.) get the `/llms.txt` index, robots audit, and Settings dashboard but the Markdown rendering surfaces don't work — full headless support is planned for a later release. See [`headless.md`](headless.md) for the supported-surfaces matrix + workarounds.
 
-> **On Umbraco 13 / .NET 8?** This guide targets the v17 package. The lite SKU `Umbraco.Community.AiVisibility.V13` ships the content surfaces (everything in this guide except the Backoffice dashboards + Management API) as they were at 1.2.x — configure via `appsettings.json` instead of the editor UI. It is **frozen at 1.2.x**: it does not get the v1.3.0 changes described here or any later release, and it is unsupported from December 2026 (Umbraco 13 end of support). See [`v13-support.md`](v13-support.md) for what differs.
+> **On Umbraco 13 / .NET 8?** This guide targets the v17 package. The lite SKU `Umbraco.Community.AiVisibility.V13` ships the content surfaces (everything in this guide except the Backoffice dashboards + Management API) as they were at 1.2.x — configure via `appsettings.json` instead of the editor UI. It is **frozen at 1.2.x**: it does not get the v1.3.0 and later changes described here, and it is unsupported from December 2026 (Umbraco 13 end of support). See [`v13-support.md`](v13-support.md) for what differs.
 
 > **Upgrading from a v0.x pre-release install?** See [`configuration.md`](configuration.md) § "Migrating from a pre-v1 install" for the config + envvar rename mapping. The package warns at boot but does NOT honour the legacy `LlmsTxt:` prefix at runtime — you'll fall back to defaults silently otherwise.
 
@@ -241,6 +241,8 @@ app.UseUmbraco()...
 ```
 
 This is standard ASP.NET Core deployment hygiene; the package does not configure forwarded-headers itself because the trusted-proxy list is environment-specific. If you skip this step, single-domain deployments still work correctly — only the multi-domain per-host ETag/cache separation is affected.
+
+**Loopback rendering does not depend on this.** With the default `RenderStrategy:LoopbackTransport: InMemory` (v1.4+), hijacked pages are rendered inside the app: the request is routed by the page's published URL and copies the visitor's scheme and path base, so the proxy, its certificates and its forwarded headers play no part. Only `LoopbackTransport: Network` sends a real HTTP request to the site's own binding, where the proxy topology matters — see [`LoopbackBaseUrl` — escape hatch](#loopbackbaseurl--escape-hatch).
 
 ## Cold-start cost
 
@@ -593,6 +595,18 @@ The AI-bot list is **synced from upstream at build time** with SHA pinning — o
 
 Adopters can replace the auditor entirely by registering a Singleton `IRobotsAuditor` of their own (Singleton lifetime is required — see [`docs/robots-audit.md` § Custom auditors](robots-audit.md#custom-auditors)).
 
+## Upgrading to v1.4
+
+v1.4.0 is a drop-in upgrade for Umbraco 17.3.2+ sites — no configuration change is required. It changes how hijacked pages are fetched by default, so check them after upgrading:
+
+- **What changed:** pages rendered through the loopback (hijacked or custom-controller pages under `RenderStrategy:Mode` `Auto` or `Loopback`) are now fetched inside the app by default (`RenderStrategy:LoopbackTransport: InMemory`) instead of over HTTP. This fixes `.md` and `/llms-full.txt` on Azure App Service multisite installs and sites behind Application Gateway (#5). Pages that render through normal Razor are not affected. See [Loopback transport — in memory by default](#loopback-transport--in-memory-by-default).
+- **What to check:** request the `.md` URL of one or two hijacked pages (one per domain on a multisite install) and check `/llms-full.txt` includes them.
+- **How to revert:** set `AiVisibility:RenderStrategy:LoopbackTransport` to `Network` and restart the site. That is exactly the v1.3.0 behaviour, including `LoopbackBaseUrl`, which the in-memory transport ignores.
+- **Public Access changes** now clear the `/llms.txt` and `/llms-full.txt` caches straight away, and hreflang variants excluded for their culture are no longer listed in `/llms.txt`.
+- **Umbraco 17 only:** the package now declares `[17.3.2, 18.0.0)`. Umbraco 18 support is planned for 1.5.0.
+
+The full list of changes is in [`CHANGELOG.md`](../CHANGELOG.md).
+
 ## Upgrading to v1.3
 
 v1.3.0 is a drop-in upgrade for the v17 package — no configuration change is required, and adopters who change no configuration see no change beyond the fixes. Five things to know:
@@ -688,7 +702,7 @@ v0.10 is non-breaking. The new dashboard manifest is additive — the existing "
 
 On the roadmap:
 
-- Full headless rendering (Delivery API + external frontend), planned for v1.4 — see [`headless.md`](headless.md) for what works today and the current workaround.
+- Full headless rendering (Delivery API + external frontend), planned for a later release — see [`headless.md`](headless.md) for what works today and the current workaround.
 - `/llms-full.txt` pagination + cross-instance cache pre-warm for very large sites.
 
 ## Anti-patterns the package will NOT ship
