@@ -30,7 +30,7 @@ Fixes #5.
 
 - [`docs/getting-started.md`](docs/getting-started.md) has a new "Upgrading to v1.4" section, a "Loopback transport" section, and an updated reverse-proxy section.
 - [`docs/configuration.md`](docs/configuration.md) documents `LoopbackTransport`; [`docs/architecture.md`](docs/architecture.md) and [`docs/multi-site.md`](docs/multi-site.md) describe the in-memory loopback.
-- [`docs/data-attributes.md`](docs/data-attributes.md) explains how culture-variant exclusions apply per culture, including in the dashboard's excluded-pages list.
+- [`docs/configuration.md`](docs/configuration.md) notes that a culture-variant exclusion property is read for the request culture.
 - [`docs/dependency-status.md`](docs/dependency-status.md) covers the new dependency range and the suppressed advisories.
 - Full headless support moves to a later release (it was planned for v1.4); see [`docs/headless.md`](docs/headless.md).
 

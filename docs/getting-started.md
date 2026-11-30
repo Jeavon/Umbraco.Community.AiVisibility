@@ -600,7 +600,7 @@ Adopters can replace the auditor entirely by registering a Singleton `IRobotsAud
 v1.4.0 is a drop-in upgrade for Umbraco 17.3.2+ sites — no configuration change is required. It changes how hijacked pages are fetched by default, so check them after upgrading:
 
 - **What changed:** pages rendered through the loopback (hijacked or custom-controller pages under `RenderStrategy:Mode` `Auto` or `Loopback`) are now fetched inside the app by default (`RenderStrategy:LoopbackTransport: InMemory`) instead of over HTTP. This fixes `.md` and `/llms-full.txt` on Azure App Service multisite installs and sites behind Application Gateway (#5). Pages that render through normal Razor are not affected. See [Loopback transport — in memory by default](#loopback-transport--in-memory-by-default).
-- **What to check:** request the `.md` URL of one or two hijacked pages (one per domain on a multisite install) and check `/llms-full.txt` includes them.
+- **What to check:** request the `.md` URL of one or two hijacked pages (one per domain on a multisite install) and check `/llms-full.txt` includes them. Clear `/llms-full.txt` from any CDN cache if it was cached while pages were failing.
 - **How to revert:** set `AiVisibility:RenderStrategy:LoopbackTransport` to `Network` and restart the site. That is exactly the v1.3.0 behaviour, including `LoopbackBaseUrl`, which the in-memory transport ignores.
 - **Public Access changes** now clear the `/llms.txt` and `/llms-full.txt` caches straight away, and hreflang variants excluded for their culture are no longer listed in `/llms.txt`.
 - **Umbraco 17 only:** the package now declares `[17.3.2, 18.0.0)`. Umbraco 18 support is planned for 1.5.0.

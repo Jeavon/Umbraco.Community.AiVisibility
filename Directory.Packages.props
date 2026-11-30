@@ -33,7 +33,8 @@
          17.3.2 graph raises transitive NU1902/NU1903 advisories in this repo's
          build; they are suppressed per advisory in AiVisibility.AuditSuppressions.props
          (the host site's own Umbraco version decides what adopters resolve).
-         Tests and the TestSite run against 17.8.2 (rows below). -->
+         The ship, Core and Core.Tests projects restore 17.3.2; Tests and the
+         TestSite restore 17.8.2 through the Umbraco.Cms rows below. -->
     <PackageVersion Include="Umbraco.Cms.Core" Version="[17.3.2, 18.0.0)" />
     <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="[17.3.2, 18.0.0)" />
     <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.3.2, 18.0.0)" />

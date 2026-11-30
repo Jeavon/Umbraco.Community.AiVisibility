@@ -3,22 +3,27 @@
 
        The v17 ship package and Core compile against Umbraco 17.3.2 so the
        published range [17.3.2, 18.0.0) installs on every 17.x site (see
-       Directory.Packages.props). The 17.3.2 transitive graph carries the
-       advisories below (NU1902/NU1903). They are suppressed here, per advisory,
-       for this repository's build only: they do not change what an adopter's
-       site resolves. The host site's own Umbraco version decides its transitive
-       graph, and Umbraco 17.8.2 and later clear them. Tests and the TestSite
-       restore Umbraco 17.8.2 and do not import this file.
+       Directory.Packages.props). The ship, Core and Core.Tests projects
+       restore 17.3.2 and import this file; Tests and the TestSite restore
+       17.8.2 and do not. The advisories below (NU1902/NU1903) are suppressed
+       here, per advisory, for this repository's build only: they do not
+       change what an adopter's site resolves.
 
-       Imported by the ship, Core and Core.Tests projects. Each advisory is
-       listed once. When the floor rises, re-run
-       `dotnet restore Umbraco.Community.AiVisibility.slnx` and remove the
-       entries that no longer appear. Do not replace these with NoWarn or with
+       Two groups:
+       - 17.3.2 graph (everything except the two entries marked below): Umbraco
+         17.8.2 and later clear these. When the v17 floor rises, re-run
+         `dotnet restore Umbraco.Community.AiVisibility.slnx` and remove the
+         entries that no longer appear.
+       - Core's net8.0 target (Umbraco 13.15.0 graph, compiled into the frozen
+         v13 package): MimeKit and Microsoft.Build.Tasks.Core. No 17.x version
+         clears these and a v17 floor rise does not remove them.
+
+       Each advisory is listed once. Do not replace these with NoWarn or with
        transitive package pins. -->
   <ItemGroup>
     <!-- MailKit -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-9j88-vvj5-vhgr" />
-    <!-- MimeKit -->
+    <!-- MimeKit (Core net8.0 / Umbraco 13.15.0 graph; not cleared by any 17.x) -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-g7hc-96xr-gvvx" />
     <!-- MessagePack -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2f33-pr97-265q" />
@@ -34,7 +39,7 @@
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-382j-8mxh-c7x2" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-hv8m-jj95-wg3x" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-vh6j-jc39-fggf" />
-    <!-- Microsoft.Build.Tasks.Core -->
+    <!-- Microsoft.Build.Tasks.Core (Core net8.0 / Umbraco 13.15.0 graph; not cleared by any 17.x) -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-h4j7-5rxr-p4wc" />
     <!-- Microsoft.OpenApi -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v5pm-xwqc-g5wc" />
