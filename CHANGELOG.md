@@ -2,6 +2,12 @@
 
 All notable changes to **Umbraco.Community.AiVisibility** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (with a pre-1.0 caveat: v0.x minor versions may include breaking changes — call-outs below).
 
+## [Unreleased]
+
+### Added
+
+- **`AiVisibility:RobotsAuditor:Hosts`** lets you name the hosts the robots.txt audit checks instead of relying on discovery. Discovery (unchanged, still the default) audits every Umbraco domain binding and, in the Health Check view, the host of the current backoffice request, so a backoffice on a different host from the public site, or a site behind a CDN, could be audited at the wrong address. When `Hosts` is set (host names or `http(s)` URLs), exactly those hosts are audited by the Health Check view, the recurring refresh job and the startup audit. See [`docs/configuration.md`](docs/configuration.md).
+
 ## [v1.4.0] — 2026-11-30: In-memory loopback rendering; Umbraco 17 only
 
 Minor release of the **v17 package only** (`Umbraco.Community.AiVisibility`). Hijacked pages are now rendered to Markdown inside the app instead of over the network, which fixes `.md` and `/llms-full.txt` on Azure App Service multisite installs and sites behind Application Gateway. This changes how hijacked pages are fetched by default, so read the [upgrade note](#migration-from-v130) before upgrading. The public contracts — `/llms.txt`, `/llms-full.txt`, `*.md`, `Accept: text/markdown`, the `Link: rel="alternate"` header, `data-llms-*` attributes and `<link rel="alternate">` markup — are unchanged.
