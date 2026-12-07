@@ -72,7 +72,21 @@ public sealed class RobotsAuditHealthCheck : HealthCheck
 
     public override async Task<IEnumerable<HealthCheckStatus>> GetStatusAsync()
     {
-        var hostnames = ResolveHostnames();
+        var hostnames = ResolveHostnames(out var hostsConfigured);
+        if (hostnames.Count == 0 && hostsConfigured)
+        {
+            return new[]
+            {
+                new HealthCheckStatus("No valid hosts in AiVisibility:RobotsAuditor:Hosts.")
+                {
+                    ResultType = StatusResultType.Warning,
+                    Description = "AiVisibility:RobotsAuditor:Hosts is set, but none of its entries is a host name " +
+                                  "or an http(s) URL, so nothing was audited. Domain discovery is not used while " +
+                                  "Hosts is set. Fix the entries, or remove the setting to audit the IDomain bindings.",
+                },
+            };
+        }
+
         if (hostnames.Count == 0)
         {
             return new[]
@@ -315,11 +329,13 @@ public sealed class RobotsAuditHealthCheck : HealthCheck
     private static string EncodeForHtml(string value) =>
         System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
 
-    private IReadOnlyList<(string Host, string Scheme)> ResolveHostnames()
+    private IReadOnlyList<(string Host, string Scheme)> ResolveHostnames(out bool hostsConfigured)
     {
         // AiVisibility:RobotsAuditor:Hosts, when set, replaces discovery entirely — including the request-host
         // fallback below, so a backoffice served from another host is not audited by accident.
-        if (RobotsAuditHostList.TryResolve(_settings.CurrentValue.RobotsAuditor.Hosts, _logger, out var pinned))
+        hostsConfigured = RobotsAuditHostList.TryResolve(
+            _settings.CurrentValue.RobotsAuditor.Hosts, _logger, out var pinned);
+        if (hostsConfigured)
         {
             return pinned;
         }

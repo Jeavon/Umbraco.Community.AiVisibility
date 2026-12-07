@@ -7,6 +7,7 @@ using Umbraco.Community.AiVisibility.Robots;
 using Umbraco.Cms.Core.HealthChecks;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Community.AiVisibility.Tests.Telemetry;
 
 namespace Umbraco.Community.AiVisibility.Tests.Robots;
 
@@ -338,10 +339,29 @@ public class RobotsAuditHealthCheckTests
         await auditor.Received(1).RefreshAsync("backoffice.internal.example", "https", Arg.Any<CancellationToken>());
     }
 
+    [Test]
+    public async Task GetStatusAsync_ConfiguredHostsAllInvalid_WarnsAboutHostsSetting_NoDiscovery()
+    {
+        var (check, auditor) = BuildCheck(
+            hosts: new[] { "ftp://files.example" },
+            domainNames: new[] { "https://sitea.example" },
+            requestHost: "backoffice.internal.example");
+
+        var statuses = (await check.GetStatusAsync()).ToList();
+
+        Assert.That(statuses, Has.Count.EqualTo(1));
+        Assert.That(statuses[0].ResultType, Is.EqualTo(StatusResultType.Warning));
+        Assert.That(statuses[0].Message, Does.Contain("AiVisibility:RobotsAuditor:Hosts"));
+        Assert.That(statuses[0].Description, Does.Not.Contain("No IDomain bindings"));
+        await auditor.DidNotReceive().RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     private static (RobotsAuditHealthCheck Check, IRobotsAuditor Auditor) BuildCheck(
         string[] hosts, string[] domainNames, string requestHost)
     {
-        var auditor = Substitute.For<IRobotsAuditor>();
+        // The abstract stub, not the interface: newer Castle.Core cannot proxy RefreshAsync's default
+        // interface implementation (see RobotsAuditRefreshJobTests.RobotsAuditorStub).
+        IRobotsAuditor auditor = Substitute.For<RobotsAuditRefreshJobTests.RobotsAuditorStub>();
         auditor
             .RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult(new RobotsAuditResult(

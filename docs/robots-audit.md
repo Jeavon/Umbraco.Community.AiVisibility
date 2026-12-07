@@ -12,6 +12,22 @@ Umbraco.Community.AiVisibility includes a Backoffice Health Check that audits yo
 4. Caches the result per hostname.
 5. Surfaces findings in the Backoffice Health Check view at `Settings → Health Check → LLMs`.
 
+### Which hosts are audited
+
+By default the audit discovers its hosts: every Umbraco domain binding (`IDomainService.GetAll(true)`) and, in the Health Check view only, the host of the backoffice request you opened it from. If the backoffice is on a different host from the public site, or the site sits behind a CDN or proxy, discovery can audit the wrong address. Set `AiVisibility:RobotsAuditor:Hosts` to name the hosts yourself:
+
+```json
+{
+  "AiVisibility": {
+    "RobotsAuditor": {
+      "Hosts": [ "www.example.com", "https://shop.example.com" ]
+    }
+  }
+}
+```
+
+When `Hosts` is set, the Health Check view, the recurring refresh job and the startup audit audit exactly those hosts, and domain bindings and the request host are ignored. If every entry is invalid, nothing is audited and the Health Check shows a warning that names the setting.
+
 ## When the audit runs
 
 | Trigger | Source |
@@ -106,6 +122,7 @@ public interface IRobotsAuditor
 |---|---|---|
 | `AiVisibility:RobotsAuditOnStartup` | `true` | One-shot audit at host startup. Set `false` to skip; on-demand + recurring paths still work. |
 | `AiVisibility:RobotsAuditor:RefreshIntervalHours` | `24` | Recurring refresh cadence via `IDistributedBackgroundJob`. Set `0` (or negative) to disable. |
+| `AiVisibility:RobotsAuditor:Hosts` | `[]` | Hosts to audit instead of discovering them (host names, audited over `https`, or `http(s)` URLs). Empty keeps discovery. See [Which hosts are audited](#which-hosts-are-audited). |
 | `AiVisibility:RobotsAuditor:FetchTimeoutSeconds` | `5` | Per-host `/robots.txt` fetch timeout. Distinct from the build-time MSBuild fetch timeout (also 5s, but configured separately in the csproj target). |
 | `AiVisibility:RobotsAuditor:DevFetchPort` | `null` | **Dev/test only — DO NOT set in production.** When set, the auditor composes the audit URI with the supplied port instead of the scheme default (443/80). Useful when running the TestSite on Kestrel's dev port (e.g. `44314`) so the live audit can round-trip against the running site. Convention: live in `appsettings.Development.json` only. `null` (default) → use scheme default port — the production-correct behaviour. |
 | `AiVisibility:RobotsAuditor:RefreshIntervalSecondsOverride` | `null` | **Dev/test only — DO NOT set in production.** When set, the recurring refresh job's `Period` uses this value (in seconds) instead of `RefreshIntervalHours`. `null` (default) → use the hours knob. Values `<= 0` are treated as unset. |
