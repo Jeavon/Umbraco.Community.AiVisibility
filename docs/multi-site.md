@@ -105,6 +105,8 @@ builder.Services.AddTransient<ISettingsResolver, PerTenantSettingsResolver>();
 
 `RobotsAuditRefreshJob` (an `IDistributedBackgroundJob` — single-runner across the cluster) walks every distinct hostname returned by `IDomainService.GetAll(true)` and runs the audit against `https://{host}/robots.txt`. Each host's audit lands in its own cache entry (`aiv:robots:{host}`); Backoffice → Health Checks → AI Visibility — Robots audit shows one row per host.
 
+To audit a fixed set of hosts instead — for example only the public hosts when some bindings are internal, or when the backoffice has its own host — set `AiVisibility:RobotsAuditor:Hosts`. The Health Check view, the refresh job and the startup audit then audit exactly those hosts. See [`robots-audit.md`](robots-audit.md#which-hosts-are-audited).
+
 The audit reuses the request pipeline's outbound HTTP client with SSRF defence enabled (RFC1918 / loopback / link-local / cloud-metadata IPs refused). The fetcher is also configured with `AllowAutoRedirect = false` and rejects 3xx responses in-app to defend against redirect-based SSRF amplification.
 
 ## Cache invalidation across hosts

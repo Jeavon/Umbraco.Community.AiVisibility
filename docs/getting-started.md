@@ -56,6 +56,7 @@ The **Settings → Health Checks → AI Visibility — Robots audit** entry warn
 - **A yellow warning means** an AI bot the package knows about is currently disallowed in your `robots.txt`. The Health Check description lists every match by category (training / search-retrieval / user-triggered / opt-out) with copy-pasteable suggested removal lines.
 - **The package never edits your `robots.txt`** — it audits and surfaces, you decide. Copy the suggested removal into your `robots.txt`, redeploy, and re-run the Health Check to confirm the warning clears.
 - **Bytespider / Grok caveat** — if the audit flags those tokens, the description notes that they're known to ignore `robots.txt` regardless of what you set. You'll need network-layer or WAF blocking if you actually want to prevent their access.
+- **Audited the wrong host?** The audit checks your Umbraco domain bindings and the host you opened the backoffice from. If the backoffice is on a separate host, or the site is behind a CDN, list the public hosts in `AiVisibility:RobotsAuditor:Hosts`. See [`robots-audit.md`](robots-audit.md#which-hosts-are-audited).
 
 ### What you DON'T need to do
 
