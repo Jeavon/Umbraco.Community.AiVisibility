@@ -142,6 +142,27 @@ public class MarkdownResponseWriterTests
     }
 
     [Test]
+    public async Task WriteAsync_WithJsonLd_DifferentETag_FromSamePageWithout()
+    {
+        var without = await CaptureETag();
+        var withLd = await CaptureETag(jsonLd: "{\"@type\":\"Organization\"}");
+        var otherLd = await CaptureETag(jsonLd: "{\"@type\":\"Person\"}");
+
+        Assert.That(withLd, Is.Not.EqualTo(without),
+            "turning PreserveJsonLd on changes the body, so a cached copy must not revalidate with 304");
+        Assert.That(otherLd, Is.Not.EqualTo(withLd));
+    }
+
+    [Test]
+    public async Task WriteAsync_NullOrBlankJsonLd_SameETag_AsNoJsonLd()
+    {
+        var none = await CaptureETag();
+        var blank = await CaptureETag(jsonLd: "  ");
+
+        Assert.That(blank, Is.EqualTo(none), "pages without JSON-LD keep their existing ETag");
+    }
+
+    [Test]
     public async Task WriteAsync_NullCulture_SameETag_AsEmptyCulture()
     {
         var nullCult = await CaptureETag(culture: null);
@@ -456,11 +477,12 @@ public class MarkdownResponseWriterTests
     private async Task<string> CaptureETag(
         string canonicalPath = "/home",
         string? culture = "en-GB",
-        DateTime? updatedUtc = null)
+        DateTime? updatedUtc = null,
+        string? jsonLd = null)
     {
         var (writer, ctx, _) = NewHarness();
         await writer.WriteAsync(
-            BuildFound("# x\n", culture: culture, updatedUtc: updatedUtc),
+            BuildFound("# x\n", culture: culture, updatedUtc: updatedUtc, jsonLd: jsonLd),
             canonicalPath,
             culture,
             contentSignal: null,

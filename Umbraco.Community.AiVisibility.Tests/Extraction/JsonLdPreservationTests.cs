@@ -20,6 +20,21 @@ public class JsonLdPreservationTests
         $"<script type=\"{type}\">{json}</script>";
 
     [Test]
+    public void Found_OriginalFiveParameterSignature_StillExists()
+    {
+        // Custom IMarkdownContentExtractor implementations compiled against the five-parameter
+        // Found bind to that exact signature; removing it would throw MissingMethodException at run time.
+        var method = typeof(MarkdownExtractionResult).GetMethod(
+            nameof(MarkdownExtractionResult.Found),
+            new[] { typeof(string), typeof(Guid), typeof(string), typeof(DateTime), typeof(string) });
+
+        Assert.That(method, Is.Not.Null);
+        var result = (MarkdownExtractionResult)method!.Invoke(
+            null, new object[] { "# x\n", Guid.NewGuid(), "en-GB", DateTime.UtcNow, "https://example.test/" })!;
+        Assert.That(result.JsonLd, Is.Null);
+    }
+
+    [Test]
     public async Task Disabled_ByDefault_StripsJsonLdAndReturnsNone()
     {
         var result = await ExtractAsync(Page(head: LdScript(OrgJsonLd)), preserveJsonLd: false);

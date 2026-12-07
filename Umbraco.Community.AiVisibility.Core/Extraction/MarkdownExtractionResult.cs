@@ -42,8 +42,21 @@ public sealed record MarkdownExtractionResult
         Guid contentKey,
         string culture,
         DateTime updatedUtc,
+        string sourceUrl)
+        => Found(markdown, contentKey, culture, updatedUtc, sourceUrl, jsonLd: null);
+
+    /// <summary>
+    /// <see cref="Found(string, Guid, string, DateTime, string)"/> with the page's JSON-LD (see
+    /// <see cref="JsonLd"/>). A separate overload rather than an optional parameter, so custom
+    /// extractors compiled against the five-parameter signature keep binding to it.
+    /// </summary>
+    public static MarkdownExtractionResult Found(
+        string markdown,
+        Guid contentKey,
+        string culture,
+        DateTime updatedUtc,
         string sourceUrl,
-        string? jsonLd = null)
+        string? jsonLd)
         => new(MarkdownExtractionStatus.Found)
         {
             Markdown = markdown,
